@@ -233,7 +233,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;display:flex;justify-co
       <h2>What it sees in each agent</h2>
     </header>
     <div class="rules">
-      <div class="rule"><b>Claude Code</b><p>Hooks call Livy at session start and end, on each prompt, each tool call and each skill load. Everything on this page applies.</p></div>
+      <div class="rule"><b>Claude Code</b><p>Hooks call Livy at session start and end, on each prompt, each tool call and each skill load. Everything on this page applies. Its OTEL attributes pass Livy's relay and the ready-made collector only by allowlist: free text is dropped, and an attribute a later Claude Code adds, or a content flag turns on, is dropped until it is listed.</p></div>
       <div class="rule"><b>Amp</b><p>A small plugin hands Livy each thread's start, prompts, tool calls, skill loads, PRs opened, turn ends and token use. It records threads on your laptop and, with a ready-made setup that ships through a git repository, in Amp's hosted machines. Those machines have no cloud credential, so they push to a git sink repository. <code>livy drain</code> copies what they pushed into your own sink, unchanged, and never overwrites an object that is already there. It refuses any object Livy's own emit could not have written, and the daily flush runs it when a drain source is set. Amp doesn't report which instruction files loaded, a model switch or a session end, so Livy says those are not observable instead of guessing.</p></div>
       <div class="rule"><b>Codex</b><p>Livy reads Codex's own session logs for token use per call and for prompts, and turns on Codex's OTEL export. Commits Codex makes get trailers. Codex doesn't call Livy's hooks yet, so its sessions, tool calls and skill loads are not recorded live.</p></div>
     </div>
@@ -272,7 +272,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;display:flex;justify-co
       <li><span class="n">1</span><b>Hooks</b><p>Claude Code's hooks and Amp's plugin call Livy at session start, each prompt and each tool. Git calls it on branch switch and commit. Codex's logs are read after the fact.</p></li>
       <li><span class="n">2</span><b>Ledger</b><p>Each event becomes one JSON line, appended locally. A failed write is recorded as an error event, never dropped quietly.</p></li>
       <li><span class="n">3</span><b>Emit</b><p>At session end, at most every 5 minutes mid-session, and daily, the ledger is rotated, checked and compressed. Raw lines are never edited, and uploaded files stay on your machine for 30 days.</p></li>
-      <li><span class="n">4</span><b>Sink</b><p>Segments go to a folder you choose, Google Cloud Storage, S3 or a git repository. Each file is named by its content, so a retry is harmless.</p></li>
+      <li><span class="n">4</span><b>Sink</b><p>Segments go to a folder you choose, Google Cloud Storage, S3 or a git repository. Each file is named by its content, so a retry is harmless. S3 credentials that expire mid-upload are refreshed once.</p></li>
     </ol>
   </section>
 
@@ -409,6 +409,7 @@ out 3,210 tok
         <p class="soft">On a machine with company-managed Claude Code settings, doctor works out which settings Claude Code actually uses, where managed settings override yours. It names each managed setting that keeps Claude Code's OTEL export from reaching Livy, and shows how many exports the receiver stored and refused. <code>livy install</code> leaves managed settings alone and prints the conflict. While Livy's own hooks time Claude Code, doctor shows those settings as ok with a note, not as a failure.</p>
         <p class="soft">When Claude Code sessions were started in a folder outside the repo they worked in, doctor says so: Livy has their calls and tools but not their prompts, so their turns are inferred. Start Claude Code inside the repo to record prompts.</p>
         <p class="soft">Claude Code deletes transcripts after <code>cleanupPeriodDays</code>, 30 days unless you set it. Livy reads skill uses and skill lists from those transcripts, so any it has not read yet are lost when they go. Doctor warns when the setting is unset or under 60 days and suggests 90; a warning still exits 0.</p>
+        <p class="soft">Install writes every file that holds the relay key so only you can read it, and doctor fails one that others can read, with the <code>chmod 600</code> that fixes it.</p>
         <p class="soft">When a repo's git hooks have gone missing, doctor names the repo and prints the <code>livy install</code> line that puts them back. <code>livy version</code> says which build is installed, and every ledger line carries that build, so two machines can be compared.</p>
       </div>
       <div class="panel">
@@ -498,20 +499,20 @@ livy doctor</pre>
         </div>
       </li>
     </ol>
-    <p class="soft">Install adds hooks to Claude Code, a plugin to Amp when Amp is installed, OTEL export settings to Claude Code and Codex pointed at Livy's local receiver, a branch hook and commit hooks to each repo in your orgs, and a daily flush. Running it again changes nothing. <code>livy uninstall</code> removes exactly that and keeps your data. A data folder other than the one install set up, such as a scratch <code>LIVY_DIR</code> for a test, never uploads to the sinks in your own config, only to sinks named in that folder's <code>config.json</code> or set by the managed file or the environment; <code>livy doctor</code> says when one is in use.</p>
+    <p class="soft">Install adds hooks to Claude Code, a plugin to Amp when Amp is installed, OTEL export settings to Claude Code and Codex pointed at Livy's local receiver, a branch hook and commit hooks to each repo in your orgs, and a daily flush. Running it again changes nothing. <code>livy uninstall</code> removes exactly that and keeps your data; <code>--purge</code> deletes the data too, and no longer leaves an empty hooks folder or a Codex relay running. A data folder other than the one install set up, such as a scratch <code>LIVY_DIR</code> for a test, never uploads to the sinks in your own config, only to sinks named in that folder's <code>config.json</code> or set by the managed file or the environment; <code>livy doctor</code> says when one is in use. A managed file's sink, prompt sink or denylist can't be redirected from your own config or the environment.</p>
   </section>
 
   <section id="principles">
     <header><span class="label">Rules it keeps</span></header>
     <div class="rules">
       <div class="rule"><b>Never block the agent</b><p>Every hook exits cleanly, whatever goes wrong. Your session and your commits never wait on Livy.</p></div>
-      <div class="rule"><b>Never fail silently</b><p>When a real event can't be written, Livy writes an error event that says why. A damaged state file holds that pass and says so, rather than starting over and skipping or repeating data. A gap in the record is visible.</p></div>
+      <div class="rule"><b>Never fail silently</b><p>When a real event can't be written, Livy writes an error event that says why, without your local paths or the account that writes your uploads. A damaged state file holds that pass and says so, rather than starting over and skipping or repeating data. A gap in the record is visible.</p></div>
       <div class="rule"><b>Raw is never rewritten</b><p>The ledger is append-only and the schema only grows. Anything built from it can be rebuilt from it.</p></div>
     </div>
   </section>
 
   <footer>
-    <span>livy · v0.1.0 and later · page updated 2026-11-27</span>
+    <span>livy · v0.1.0 and later · page updated 2026-11-30</span>
   </footer>
 </div>
 
