@@ -306,6 +306,7 @@ them at five attempts.
         <h2>What the agent did, behind any commit</h2>
         <p>When a deploy breaks, start from the commit. <code>livy why &lt;sha&gt;</code>, or a range like <code>A..B</code>, lists the sessions, prompts, tools, models and tokens behind that change, and the ticket it belongs to. It never prints prompt text.</p>
         <p class="soft">Commits Amp makes, in its hosted machines too, carry an <code>Amp-Thread-ID</code> trailer rather than <code>Agent-Session</code>. <code>livy why</code> and <code>livy pr</code> read it, so such a commit links to its thread and shows that thread's work and cost. Trailers are plain text: a cherry-pick or revert that copies one credits that session too.</p>
+        <p class="soft">Amp reports a turn's model calls only when the turn ends, after any commit the agent made during it. Livy counts those calls in the window of the turn's first commit, once, so a commit an Amp agent makes mid-turn is no longer priced at $0.</p>
       </div>
       <div class="panel">
         <div class="bar"><span>livy why a91c0e2</span></div>
@@ -413,6 +414,7 @@ out 3,210 tok
         <p class="soft">On a machine with company-managed Claude Code settings, doctor works out which settings Claude Code actually uses, where managed settings override yours. It names each managed setting that keeps Claude Code's OTEL export from reaching Livy, and shows how many exports the receiver stored and refused. <code>livy install</code> leaves managed settings alone and prints the conflict. While Livy's own hooks time Claude Code, doctor shows those settings as ok with a note, not as a failure.</p>
         <p class="soft">When Claude Code sessions were started in a folder outside the repo they worked in, doctor says so: Livy has their calls and tools but not their prompts, so their turns are inferred. Start Claude Code inside the repo to record prompts.</p>
         <p class="soft">Claude Code deletes transcripts after <code>cleanupPeriodDays</code>, 30 days unless you set it. Livy reads skill uses and skill lists from those transcripts, so any it has not read yet are lost when they go. Doctor warns when the setting is unset or under 60 days and suggests 90; a warning still exits 0.</p>
+        <p class="soft">Livy reads token use from Claude Code's transcripts, and stops reading a file at a record it does not know rather than guess. Claude Code 2.1.332 added three such record types, so token use went missing from then on; Livy now reads past them, and the next extract catches up. Doctor fails while any transcript is held at a record Livy does not read, naming the record type, and warns when Claude Code turns ended in the last day with no usage line written.</p>
         <p class="soft">Install writes every file that holds the relay key so only you can read it, and doctor fails one that others can read, with the <code>chmod 600</code> that fixes it.</p>
         <p class="soft">When a repo's git hooks have gone missing, doctor names the repo and prints the <code>livy install</code> line that puts them back. <code>livy version</code> says which build is installed, and every ledger line carries that build, so two machines can be compared.</p>
       </div>
@@ -427,6 +429,8 @@ out 3,210 tok
 <span class="ok">[ok]</span>   sink             local · ~/livy-data
 <span class="ok">[ok]</span>   otel receiver    up · tool decisions stored
 <span class="ok">[ok]</span>   daily flush      launchd
+<span class="ok">[ok]</span>   held transcripts none
+<span class="ok">[ok]</span>   usage lines      214 for 31 Claude Code turns
 <span class="wn">[warn]</span> denylist         none (needed for prompt
                         capture and tool targets)
 <span class="wn">[warn]</span> prompt capture   1 session worked in acme/web
@@ -467,7 +471,7 @@ Run the webhook tests and commit.
     <header>
       <span class="label">Install</span>
       <h2>Three steps on macOS or Linux</h2>
-      <p class="soft">Needs Go 1.27 or later and git. Livy is open source under the Apache-2.0 license.</p>
+      <p class="soft">Needs Go 1.27 or later and git. Livy is open source under the Apache-2.0 license. The README covers the basics; every setting, sink and command has its own page in the repo's <a href="https://github.com/0xbew/livy/tree/main/docs"><code>docs/</code></a> folder.</p>
     </header>
     <ol class="steps">
       <li>
@@ -516,7 +520,7 @@ livy doctor</pre>
   </section>
 
   <footer>
-    <span>livy · v0.1.0 and later · page updated 2026-11-30</span>
+    <span>livy · v0.1.0 and later · page updated 2026-12-01</span>
   </footer>
 </div>
 
