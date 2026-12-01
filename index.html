@@ -245,6 +245,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;display:flex;justify-co
         <h2>Which skill ran, down to the version</h2>
         <p>Skills change, and a copy on one machine can drift from the copy on another. Each time Claude Code or Amp loads a skill, Livy's hook writes a <code>skill.loaded</code> line: the skill's name, a hash of its <code>SKILL.md</code> and of its whole folder as they were on disk right after the load, and whether the model asked for it or a person typed <code>/name</code>.</p>
         <p class="soft">When a subagent loads the skill, the line says which one. The line never holds the skill's text, the words typed after <code>/name</code>, or a path: a skill kept in a folder goes out as a hash of that folder.</p>
+        <p class="soft">An Amp skill from your own skill repository or your workspace's is scoped <code>user</code> or <code>workspace</code>; one from any other owner in Amp's skill cache is <code>other</code>, never that owner's name.</p>
         <p class="soft">Livy also reads each Claude Code agent's transcript for the skills it used and writes a <code>skill.loaded</code> line for each use, marked as found in the transcript and without the hashes. That catches what the hooks miss: when Claude Code was started outside the repo (where the hooks don't fire), or when an agent reads a <code>SKILL.md</code> instead of calling the skill. <code>livy pr</code> says how each skill was used (called, read, or typed as <code>/name</code>) and whether the hook or the transcript saw it.</p>
         <p class="soft">Beyond the skills an agent used, Livy records the ones Claude Code offered it. Claude Code lists the available skills to the model when a session starts and again when more become available; for each list, Livy writes a <code>skills.listed</code> line with each skill's name and Claude Code's own hash for it, never its description. <code>livy pr</code> says, for each used skill, how many of the pull request's sessions had it listed, and which listed skills went unused. After an upgrade, Livy reads each transcript still on disk once more for its lists, so older sessions get them too.</p>
       </div>
@@ -304,6 +305,7 @@ them at five attempts.
         <span class="label">livy why</span>
         <h2>What the agent did, behind any commit</h2>
         <p>When a deploy breaks, start from the commit. <code>livy why &lt;sha&gt;</code>, or a range like <code>A..B</code>, lists the sessions, prompts, tools, models and tokens behind that change, and the ticket it belongs to. It never prints prompt text.</p>
+        <p class="soft">Commits Amp makes, in its hosted machines too, carry an <code>Amp-Thread-ID</code> trailer rather than <code>Agent-Session</code>. <code>livy why</code> and <code>livy pr</code> read it, so such a commit links to its thread and shows that thread's work and cost. Trailers are plain text: a cherry-pick or revert that copies one credits that session too.</p>
       </div>
       <div class="panel">
         <div class="bar"><span>livy why a91c0e2</span></div>
@@ -353,6 +355,7 @@ them at five attempts.
         <p><code>livy pr --json --repo OWNER/NAME --branch B</code> gives the same answer as <code>livy why</code> and <code>livy profile</code> for all of a pull request's commits at once, plus the skills used while each commit was made, and an estimate of what the pull request cost. It writes one JSON document, so a PR viewer can show it beside the diff.</p>
         <p class="soft">It reads only the lines those commits need from a local index Livy keeps as it records, so its cost follows the pull request, not the machine's history. <code>livy reindex</code> rebuilds the index, and the daily flush builds it when it is missing. With no usable index, it reads everything and says so.</p>
         <p class="soft">When a commit's session has no model call in the ledger during the time behind that commit, <code>livy pr</code> says why instead of showing zeros: the transcript hasn't been read yet (run <code>livy extract</code>), the session worked outside your repos, the session made no model call (a script or hook made the commit), its transcript isn't on this machine, it ran in another agent, such as Codex, or its transcript couldn't be read in full. A viewer can then show that time as unknown, not 0. To tell these apart, <code>livy pr</code> reads only the calls' ids and times from the transcript, never its text.</p>
+        <p class="soft">A session the commits name that has no line on this machine, such as a teammate's Amp thread or one recorded on another machine, is listed in <code>unrecorded_sessions</code> with the commits that name it: its work and cost are unknown, not none.</p>
         <p class="soft">The estimate prices each API call at the vendors' list prices, from a table built into the binary, which prices every Anthropic model the vendor lists as available or recently retired, each price with its source and the date it was read. A call to a model the table lacks, or with a prompt longer than any the vendor publishes a rate for, is counted as unpriced, never priced at $0 (OpenAI models, used by Codex, are not priced yet), so with any unpriced call the estimate is a floor. Beside it are the cache hit rate, the cache misses by cause, and the cache drops mid-burst: calls that lost the prompt cache within 5 minutes of the previous call and wrote it again. Your plan or contract may bill differently.</p>
       </div>
       <div class="panel">
@@ -366,6 +369,7 @@ them at five attempts.
   <span class="r">"skills"</span>:  [ <span class="c">each skill used, how, and its version when the hook saw it</span> ],
   <span class="r">"skills_in_context"</span>: { <span class="c">sessions with a skill list; each skill listed, used, or both</span> },
   <span class="r">"empty_windows"</span>: [ <span class="c">each commit's session with no model call, and why</span> ],
+  <span class="r">"unrecorded_sessions"</span>: [ <span class="c">each session named with no line here, and its commits</span> ],
   <span class="r">"cost"</span>:    { <span class="c">estimated_usd, unpriced_calls, cache_hit_rate, cache_misses, cache_drops_mid_burst</span> }
 }</pre>
       </div>
