@@ -445,7 +445,7 @@ out 3,210 tok
         <span class="label">Prompt capture</span>
         <h2>Prompt text stays on your machine</h2>
         <p>Livy keeps the text of your prompts in a private vault on your own machine for 90 days, so you can still see what was asked after the agent's transcripts are cleaned up. <code>livy vault backfill</code> fills it from transcripts already on disk.</p>
-        <p class="soft"><code>livy show --prompt &lt;id&gt;</code> or <code>--commit &lt;sha&gt;</code> shows you exactly what would be shared: secrets, credentials and the names on your denylist are replaced by <a href="https://github.com/0xbew/scrub">scrub</a>, Livy's public scrubber, and it refuses to run without a denylist. Since scrub v0.3.0 that includes password hashes and passwords with dots in them. Every reveal is logged with the prompt ids, never the text.</p>
+        <p class="soft"><code>livy show --prompt &lt;id&gt;</code> or <code>--commit &lt;sha&gt;</code> shows you exactly what would be shared: secrets, credentials and the names on your denylist are replaced by <a href="https://github.com/0xbew/scrub">scrub</a>, Livy's public scrubber, and it refuses to run without a denylist. Since scrub v0.3.0 that includes password hashes and passwords with dots in them. Since scrub v0.3.5 (Livy v0.2.12), a credential value is no longer sent when a blank sits inside its quoted name. Every reveal is logged with the prompt ids, never the text.</p>
         <p class="soft">Sending prompt text anywhere is off until an engineer opts in on their own machine. It goes to its own destination, separate from the ledger, with a 180-day retention rule.</p>
       </div>
       <div class="panel">
@@ -520,7 +520,7 @@ livy doctor</pre>
   </section>
 
   <footer>
-    <span>livy · v0.1.0 and later · page updated 2026-12-01</span>
+    <span>livy · v0.1.0 and later · page updated 2026-12-02</span>
   </footer>
 </div>
 
