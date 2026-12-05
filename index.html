@@ -514,13 +514,13 @@ livy doctor</pre>
     <header><span class="label">Rules it keeps</span></header>
     <div class="rules">
       <div class="rule"><b>Never block the agent</b><p>Every hook exits cleanly, whatever goes wrong. Your session and your commits never wait on Livy.</p></div>
-      <div class="rule"><b>Never fail silently</b><p>When a real event can't be written, Livy writes an error event that says why, without your local paths or the account that writes your uploads. A damaged state file holds that pass and says so, rather than starting over and skipping or repeating data. A gap in the record is visible.</p></div>
+      <div class="rule"><b>Never fail silently</b><p>When a real event can't be written, Livy writes an error event that says why, without your local paths or the account that writes your uploads. Since Livy v0.2.14, error messages no longer upload email addresses, Windows home folders or secrets. A damaged state file holds that pass and says so, rather than starting over and skipping or repeating data. A gap in the record is visible.</p></div>
       <div class="rule"><b>Raw is never rewritten</b><p>The ledger is append-only and the schema only grows. Anything built from it can be rebuilt from it.</p></div>
     </div>
   </section>
 
   <footer>
-    <span>livy · v0.1.0 and later · page updated 2026-12-04</span>
+    <span>livy · v0.1.0 and later · page updated 2026-12-05</span>
   </footer>
 </div>
 
